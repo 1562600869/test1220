@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>话剧社管理系统</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>🎭 话剧社管理系统</h1>
+    <nav class="tabs">
+      <button class="tab active" data-tab="actors">演员管理</button>
+      <button class="tab" data-tab="scripts">剧本管理</button>
+      <button class="tab" data-tab="rehearsals">排练计划</button>
+      <button class="tab" data-tab="performances">演出安排</button>
+      <button class="tab" data-tab="stats">统计分析</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- Actors Tab -->
+    <section class="tab-content active" id="tab-actors">
+      <div class="section-header">
+        <h2>演员档案</h2>
+        <button class="btn btn-primary" onclick="openActorModal()">+ 新增演员</button>
+      </div>
+      <div class="table-wrap">
+        <table id="actors-table">
+          <thead>
+            <tr>
+              <th>ID</th><th>昵称</th><th>手机</th><th>擅长类型</th><th>状态</th><th>操作</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Scripts Tab -->
+    <section class="tab-content" id="tab-scripts">
+      <div class="section-header">
+        <h2>剧本管理</h2>
+        <button class="btn btn-primary" onclick="openScriptModal()">+ 新增剧本</button>
+      </div>
+      <div class="table-wrap">
+        <table id="scripts-table">
+          <thead>
+            <tr>
+              <th>ID</th><th>剧本名</th><th>类型</th><th>时长(分钟)</th><th>状态</th><th>操作</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Rehearsals Tab -->
+    <section class="tab-content" id="tab-rehearsals">
+      <div class="section-header">
+        <h2>排练计划</h2>
+        <button class="btn btn-primary" onclick="openRehearsalModal()">+ 新增排练</button>
+      </div>
+      <div class="table-wrap">
+        <table id="rehearsals-table">
+          <thead>
+            <tr>
+              <th>ID</th><th>剧本</th><th>剧本类型</th><th>排练日期</th><th>时段</th><th>场地</th><th>操作</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Performances Tab -->
+    <section class="tab-content" id="tab-performances">
+      <div class="section-header">
+        <h2>演出安排（演员参演）</h2>
+        <button class="btn btn-primary" onclick="openPerformanceModal()">+ 安排参演</button>
+      </div>
+      <div class="hint">提示：只有「在团」状态的演员才能被安排参演，且同一演员同一排练只能安排一次。</div>
+      <div class="table-wrap">
+        <table id="performances-table">
+          <thead>
+            <tr>
+              <th>ID</th><th>剧本</th><th>排练信息</th><th>场地</th><th>演员</th><th>擅长</th><th>演员状态</th><th>操作</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Stats Tab -->
+    <section class="tab-content" id="tab-stats">
+      <div class="section-header">
+        <h2>统计分析</h2>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <h3>本月各剧本类型排练次数</h3>
+          <div id="monthly-types"></div>
+          <button class="btn" onclick="loadMonthlyTypes()">刷新</button>
+        </div>
+
+        <div class="stat-card">
+          <h3>剧本累计排练统计</h3>
+          <div class="form-row">
+            <label>选择剧本：</label>
+            <select id="stats-script-select"></select>
+            <button class="btn btn-primary" onclick="loadScriptStats()">查询</button>
+          </div>
+          <div id="script-stats-result"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Actor Modal -->
+<div class="modal" id="actor-modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3 id="actor-modal-title">新增演员</h3>
+      <button class="close" onclick="closeModal('actor-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="actor-id">
+      <div class="form-row">
+        <label>昵称 <span class="required">*</span></label>
+        <input type="text" id="actor-nickname" placeholder="请输入昵称">
+      </div>
+      <div class="form-row">
+        <label>手机</label>
+        <input type="text" id="actor-phone" placeholder="请输入手机号">
+      </div>
+      <div class="form-row">
+        <label>擅长角色类型 <span class="required">*</span></label>
+        <select id="actor-specialty">
+          <option value="">请选择</option>
+          <option value="正剧">正剧</option>
+          <option value="喜剧">喜剧</option>
+          <option value="儿童剧">儿童剧</option>
+          <option value="悬疑">悬疑</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label>状态 <span class="required">*</span></label>
+        <select id="actor-status">
+          <option value="">请选择</option>
+          <option value="在团">在团</option>
+          <option value="客串">客串</option>
+          <option value="离团">离团</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('actor-modal')">取消</button>
+      <button class="btn btn-primary" onclick="saveActor()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Script Modal -->
+<div class="modal" id="script-modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3 id="script-modal-title">新增剧本</h3>
+      <button class="close" onclick="closeModal('script-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="script-id">
+      <div class="form-row">
+        <label>剧本名 <span class="required">*</span></label>
+        <input type="text" id="script-name" placeholder="请输入剧本名">
+      </div>
+      <div class="form-row">
+        <label>类型 <span class="required">*</span></label>
+        <select id="script-type">
+          <option value="">请选择</option>
+          <option value="正剧">正剧</option>
+          <option value="喜剧">喜剧</option>
+          <option value="儿童剧">儿童剧</option>
+          <option value="悬疑">悬疑</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label>时长(分钟) <span class="required">*</span></label>
+        <input type="number" id="script-duration" min="1" placeholder="正整数">
+      </div>
+      <div class="form-row">
+        <label>状态 <span class="required">*</span></label>
+        <select id="script-status">
+          <option value="">请选择</option>
+          <option value="排练中">排练中</option>
+          <option value="公演">公演</option>
+          <option value="封箱">封箱</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('script-modal')">取消</button>
+      <button class="btn btn-primary" onclick="saveScript()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Rehearsal Modal -->
+<div class="modal" id="rehearsal-modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3 id="rehearsal-modal-title">新增排练计划</h3>
+      <button class="close" onclick="closeModal('rehearsal-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="rehearsal-id">
+      <div class="form-row">
+        <label>剧本 <span class="required">*</span></label>
+        <select id="rehearsal-script"></select>
+      </div>
+      <div class="form-row">
+        <label>排练日期 <span class="required">*</span></label>
+        <input type="date" id="rehearsal-date">
+      </div>
+      <div class="form-row">
+        <label>开始时间 <span class="required">*</span></label>
+        <input type="time" id="rehearsal-start">
+      </div>
+      <div class="form-row">
+        <label>结束时间 <span class="required">*</span></label>
+        <input type="time" id="rehearsal-end">
+      </div>
+      <div class="form-row">
+        <label>场地 <span class="required">*</span></label>
+        <input type="text" id="rehearsal-venue" placeholder="例如：一号排练厅">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('rehearsal-modal')">取消</button>
+      <button class="btn btn-primary" onclick="saveRehearsal()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Performance Modal -->
+<div class="modal" id="performance-modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3>安排演员参演</h3>
+      <button class="close" onclick="closeModal('performance-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <label>排练计划 <span class="required">*</span></label>
+        <select id="perf-rehearsal"></select>
+      </div>
+      <div class="form-row">
+        <label>演员 <span class="required">*</span></label>
+        <select id="perf-actor"></select>
+        <div class="hint-sm">仅显示「在团」状态演员</div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('performance-modal')">取消</button>
+      <button class="btn btn-primary" onclick="savePerformance()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast" class="toast"></div>
+
+<script>
+const API = '/api';
+
+// ---------- Utilities ----------
+async function request(method, url, body) {
+  const opts = {
+    method,
+    headers: { 'Content-Type': 'application/json' }
+  };
+  if (body !== undefined) opts.body = JSON.stringify(body);
+  const resp = await fetch(url, opts);
+  const data = await resp.json().catch(() => ({ error: '响应解析失败' }));
+  if (!resp.ok) {
+    showToast(data.error || '请求失败', 'error');
+    throw new Error(data.error || '请求失败');
+  }
+  return data;
+}
+
+function showToast(msg, type = 'success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast ' + type;
+  setTimeout(() => t.className = 'toast', 2500);
+}
+
+function openModal(id) {
+  document.getElementById(id).style.display = 'flex';
+}
+function closeModal(id) {
+  document.getElementById(id).style.display = 'none';
+}
+
+// ---------- Tabs ----------
+document.querySelectorAll('.tab').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+    if (btn.dataset.tab === 'stats') {
+      loadMonthlyTypes();
+      loadScriptSelect();
+    }
+  };
+});
+
+// ---------- Actors ----------
+let actors = [];
+
+async function loadActors() {
+  actors = await request('GET', `${API}/actors`);
+  const tbody = document.querySelector('#actors-table tbody');
+  tbody.innerHTML = actors.map(a => `
+    <tr>
+      <td>${a.id}</td>
+      <td>${escapeHtml(a.nickname)}</td>
+      <td>${escapeHtml(a.phone || '-')}</td>
+      <td><span class="tag tag-specialty">${a.specialty}</span></td>
+      <td><span class="tag tag-status-${a.status}">${a.status}</span></td>
+      <td>
+        <button class="btn btn-sm" onclick='editActor(${JSON.stringify(a)})'>编辑</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteActor(${a.id})">删除</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function openActorModal() {
+  document.getElementById('actor-modal-title').textContent = '新增演员';
+  document.getElementById('actor-id').value = '';
+  document.getElementById('actor-nickname').value = '';
+  document.getElementById('actor-phone').value = '';
+  document.getElementById('actor-specialty').value = '';
+  document.getElementById('actor-status').value = '';
+  openModal('actor-modal');
+}
+
+function editActor(a) {
+  document.getElementById('actor-modal-title').textContent = '编辑演员';
+  document.getElementById('actor-id').value = a.id;
+  document.getElementById('actor-nickname').value = a.nickname;
+  document.getElementById('actor-phone').value = a.phone || '';
+  document.getElementById('actor-specialty').value = a.specialty;
+  document.getElementById('actor-status').value = a.status;
+  openModal('actor-modal');
+}
+
+async function saveActor() {
+  const id = document.getElementById('actor-id').value;
+  const body = {
+    nickname: document.getElementById('actor-nickname').value.trim(),
+    phone: document.getElementById('actor-phone').value.trim(),
+    specialty: document.getElementById('actor-specialty').value,
+    status: document.getElementById('actor-status').value
+  };
+  if (id) {
+    await request('PUT', `${API}/actors/${id}`, body);
+    showToast('演员已更新');
+  } else {
+    await request('POST', `${API}/actors`, body);
+    showToast('演员已新增');
+  }
+  closeModal('actor-modal');
+  await loadActors();
+  loadPerformanceActorSelect();
+}
+
+async function deleteActor(id) {
+  if (!confirm('确定删除此演员吗？')) return;
+  await request('DELETE', `${API}/actors/${id}`);
+  showToast('演员已删除');
+  await loadActors();
+}
+
+// ---------- Scripts ----------
+let scripts = [];
+
+async function loadScripts() {
+  scripts = await request('GET', `${API}/scripts`);
+  const tbody = document.querySelector('#scripts-table tbody');
+  tbody.innerHTML = scripts.map(s => `
+    <tr>
+      <td>${s.id}</td>
+      <td>${escapeHtml(s.name)}</td>
+      <td><span class="tag tag-type">${s.type}</span></td>
+      <td>${s.duration}</td>
+      <td><span class="tag tag-script-status-${s.status}">${s.status}</span></td>
+      <td>
+        <button class="btn btn-sm" onclick='editScript(${JSON.stringify(s)})'>编辑</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteScript(${s.id})">删除</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function openScriptModal() {
+  document.getElementById('script-modal-title').textContent = '新增剧本';
+  document.getElementById('script-id').value = '';
+  document.getElementById('script-name').value = '';
+  document.getElementById('script-type').value = '';
+  document.getElementById('script-duration').value = '';
+  document.getElementById('script-status').value = '';
+  openModal('script-modal');
+}
+
+function editScript(s) {
+  document.getElementById('script-modal-title').textContent = '编辑剧本';
+  document.getElementById('script-id').value = s.id;
+  document.getElementById('script-name').value = s.name;
+  document.getElementById('script-type').value = s.type;
+  document.getElementById('script-duration').value = s.duration;
+  document.getElementById('script-status').value = s.status;
+  openModal('script-modal');
+}
+
+async function saveScript() {
+  const id = document.getElementById('script-id').value;
+  const body = {
+    name: document.getElementById('script-name').value.trim(),
+    type: document.getElementById('script-type').value,
+    duration: document.getElementById('script-duration').value,
+    status: document.getElementById('script-status').value
+  };
+  if (id) {
+    await request('PUT', `${API}/scripts/${id}`, body);
+    showToast('剧本已更新');
+  } else {
+    await request('POST', `${API}/scripts`, body);
+    showToast('剧本已新增');
+  }
+  closeModal('script-modal');
+  await loadScripts();
+  loadRehearsalScriptSelect();
+  loadScriptSelect();
+}
+
+async function deleteScript(id) {
+  if (!confirm('确定删除此剧本吗？')) return;
+  await request('DELETE', `${API}/scripts/${id}`);
+  showToast('剧本已删除');
+  await loadScripts();
+  loadRehearsalScriptSelect();
+}
+
+// ---------- Rehearsals ----------
+async function loadRehearsals() {
+  const data = await request('GET', `${API}/rehearsals`);
+  const tbody = document.querySelector('#rehearsals-table tbody');
+  tbody.innerHTML = data.map(r => `
+    <tr>
+      <td>${r.id}</td>
+      <td>${escapeHtml(r.script_name)}</td>
+      <td><span class="tag tag-type">${r.script_type}</span></td>
+      <td>${r.rehearsal_date}</td>
+      <td>${r.start_time} - ${r.end_time}</td>
+      <td>${escapeHtml(r.venue)}</td>
+      <td>
+        <button class="btn btn-sm" onclick='editRehearsal(${JSON.stringify(r)})'>编辑</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteRehearsal(${r.id})">删除</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+async function loadRehearsalScriptSelect() {
+  if (scripts.length === 0) scripts = await request('GET', `${API}/scripts`);
+  const sel = document.getElementById('rehearsal-script');
+  sel.innerHTML = '<option value="">请选择剧本</option>' +
+    scripts.map(s => `<option value="${s.id}">${escapeHtml(s.name)} (${s.type})</option>`).join('');
+}
+
+function openRehearsalModal() {
+  document.getElementById('rehearsal-modal-title').textContent = '新增排练计划';
+  document.getElementById('rehearsal-id').value = '';
+  document.getElementById('rehearsal-date').value = '';
+  document.getElementById('rehearsal-start').value = '';
+  document.getElementById('rehearsal-end').value = '';
+  document.getElementById('rehearsal-venue').value = '';
+  loadRehearsalScriptSelect().then(() => {
+    document.getElementById('rehearsal-script').value = '';
+    openModal('rehearsal-modal');
+  });
+}
+
+function editRehearsal(r) {
+  document.getElementById('rehearsal-modal-title').textContent = '编辑排练计划';
+  document.getElementById('rehearsal-id').value = r.id;
+  document.getElementById('rehearsal-date').value = r.rehearsal_date;
+  document.getElementById('rehearsal-start').value = r.start_time;
+  document.getElementById('rehearsal-end').value = r.end_time;
+  document.getElementById('rehearsal-venue').value = r.venue;
+  loadRehearsalScriptSelect().then(() => {
+    document.getElementById('rehearsal-script').value = r.script_id;
+    openModal('rehearsal-modal');
+  });
+}
+
+async function saveRehearsal() {
+  const id = document.getElementById('rehearsal-id').value;
+  const body = {
+    script_id: Number(document.getElementById('rehearsal-script').value) || null,
+    rehearsal_date: document.getElementById('rehearsal-date').value,
+    start_time: document.getElementById('rehearsal-start').value,
+    end_time: document.getElementById('rehearsal-end').value,
+    venue: document.getElementById('rehearsal-venue').value.trim()
+  };
+  if (id) {
+    await request('PUT', `${API}/rehearsals/${id}`, body);
+    showToast('排练计划已更新');
+  } else {
+    await request('POST', `${API}/rehearsals`, body);
+    showToast('排练计划已新增');
+  }
+  closeModal('rehearsal-modal');
+  await loadRehearsals();
+  loadPerformanceRehearsalSelect();
+}
+
+async function deleteRehearsal(id) {
+  if (!confirm('确定删除此排练计划吗？关联的参演安排将一并删除。')) return;
+  await request('DELETE', `${API}/rehearsals/${id}`);
+  showToast('排练计划已删除');
+  await loadRehearsals();
+  loadPerformanceRehearsalSelect();
+}
+
+// ---------- Performances ----------
+async function loadPerformances() {
+  const data = await request('GET', `${API}/performances`);
+  const tbody = document.querySelector('#performances-table tbody');
+  tbody.innerHTML = data.map(p => `
+    <tr>
+      <td>${p.id}</td>
+      <td>${escapeHtml(p.script_name)}</td>
+      <td>${p.rehearsal_date} ${p.start_time}-${p.end_time}</td>
+      <td>${escapeHtml(p.venue)}</td>
+      <td>${escapeHtml(p.nickname)}</td>
+      <td><span class="tag tag-specialty">${p.actor_specialty}</span></td>
+      <td><span class="tag tag-status-${p.actor_status}">${p.actor_status}</span></td>
+      <td>
+        <button class="btn btn-sm btn-danger" onclick="deletePerformance(${p.id})">取消</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+async function loadPerformanceRehearsalSelect() {
+  const data = await request('GET', `${API}/rehearsals`);
+  const sel = document.getElementById('perf-rehearsal');
+  sel.innerHTML = '<option value="">请选择排练</option>' +
+    data.map(r => `<option value="${r.id}">${escapeHtml(r.script_name)} | ${r.rehearsal_date} ${r.start_time}-${r.end_time} | ${escapeHtml(r.venue)}</option>`).join('');
+}
+
+async function loadPerformanceActorSelect() {
+  if (actors.length === 0) actors = await request('GET', `${API}/actors`);
+  const active = actors.filter(a => a.status === '在团');
+  const sel = document.getElementById('perf-actor');
+  sel.innerHTML = '<option value="">请选择演员（仅在团）</option>' +
+    active.map(a => `<option value="${a.id}">${escapeHtml(a.nickname)} (${a.specialty})</option>`).join('');
+}
+
+function openPerformanceModal() {
+  Promise.all([loadPerformanceRehearsalSelect(), loadPerformanceActorSelect()]).then(() => {
+    document.getElementById('perf-rehearsal').value = '';
+    document.getElementById('perf-actor').value = '';
+    openModal('performance-modal');
+  });
+}
+
+async function savePerformance() {
+  const body = {
+    rehearsal_id: Number(document.getElementById('perf-rehearsal').value) || null,
+    actor_id: Number(document.getElementById('perf-actor').value) || null
+  };
+  await request('POST', `${API}/performances`, body);
+  showToast('参演安排已保存');
+  closeModal('performance-modal');
+  await loadPerformances();
+}
+
+async function deletePerformance(id) {
+  if (!confirm('确定取消此参演安排吗？')) return;
+  await request('DELETE', `${API}/performances/${id}`);
+  showToast('参演安排已取消');
+  await loadPerformances();
+}
+
+// ---------- Stats ----------
+async function loadMonthlyTypes() {
+  const data = await request('GET', `${API}/stats/monthly-types`);
+  const total = data.types.reduce((s, t) => s + t.count, 0);
+  const el = document.getElementById('monthly-types');
+  el.innerHTML = `
+    <div class="stat-subtitle">${data.year}年${data.month}月 &nbsp; 共 ${total} 场排练</div>
+    <div class="bar-chart">
+      ${data.types.map(t => `
+        <div class="bar-item">
+          <div class="bar-label">${t.script_type}</div>
+          <div class="bar-track"><div class="bar-fill" style="width:${total ? (t.count/total*100) : 0}%"></div></div>
+          <div class="bar-count">${t.count} 次</div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+async function loadScriptSelect() {
+  if (scripts.length === 0) scripts = await request('GET', `${API}/scripts`);
+  const sel = document.getElementById('stats-script-select');
+  sel.innerHTML = '<option value="">请选择剧本</option>' +
+    scripts.map(s => `<option value="${s.id}">${escapeHtml(s.name)} (${s.type})</option>`).join('');
+}
+
+async function loadScriptStats() {
+  const sid = document.getElementById('stats-script-select').value;
+  if (!sid) { showToast('请选择剧本', 'error'); return; }
+  const data = await request('GET', `${API}/stats/script-rehearsals?script_id=${sid}`);
+  const el = document.getElementById('script-stats-result');
+  el.innerHTML = `
+    <div class="stat-result-card">
+      <div class="stat-result-title">${escapeHtml(data.script_name)}</div>
+      <div class="stat-result-meta">类型：${data.script_type} &nbsp;|&nbsp; 单场时长：${data.script_duration} 分钟</div>
+      <div class="stat-result-nums">
+        <div class="num-box">
+          <div class="num">${data.rehearsal_count}</div>
+          <div class="num-label">累计排练次数</div>
+        </div>
+        <div class="num-box">
+          <div class="num">${data.total_duration}</div>
+          <div class="num-label">总排练时长（分钟）</div>
+        </div>
+        <div class="num-box">
+          <div class="num">${Math.round(data.total_duration/60*10)/10}</div>
+          <div class="num-label">约合（小时）</div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// ---------- Helpers ----------
+function escapeHtml(s) {
+  if (s == null) return '';
+  return String(s).replace(/[&<>"']/g, c => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[c]));
+}
+
+// ---------- Init ----------
+window.onload = async function() {
+  await Promise.all([loadActors(), loadScripts(), loadRehearsals(), loadPerformances()]);
+};
+</script>
+</body>
+</html>
